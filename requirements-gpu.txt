@@ -1,0 +1,11 @@
+# Optional NVIDIA CUDA runtime libraries for the GPU path.
+# CTranslate2 needs the cuBLAS/cuDNN runtime DLLs at inference time. Installing
+# these wheels provides them; LocalFlow registers their bin/ dirs on startup
+# (see localflow/cuda_paths.py), so no manual PATH editing is required.
+#
+# Install only if you have an NVIDIA GPU:
+#   .venv\Scripts\python -m pip install -r requirements-gpu.txt
+#
+# CPU-only users can ignore this file; LocalFlow auto-falls back to CPU.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12

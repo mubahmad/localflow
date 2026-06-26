@@ -1,0 +1,4 @@
+# Build-only dependencies (not needed to run from source).
+# Install into the same venv before running build\build.bat.
+# Inno Setup 6 is a separate external tool (https://jrsoftware.org/isdl.php).
+pyinstaller
