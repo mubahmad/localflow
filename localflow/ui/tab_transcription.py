@@ -19,6 +19,17 @@ def build(master, ctx):
     bound_option(master, cfg, "transcription", "compute_type", "Compute type",
                  ["auto", "float16", "int8", "int8_float16", "float32"])
 
+    gpu_count = _cuda_device_count()
+    cap = (f"GPU detected: {gpu_count} CUDA device(s) available."
+           if gpu_count > 0 else
+           "No CUDA GPU detected — CPU will be used.")
+    ctk.CTkLabel(master, text=cap, text_color="gray",
+                 anchor="w").pack(fill="x", padx=8)
+    ctk.CTkLabel(master,
+                 text="Tip: choose 'cuda' + 'float16' for GPU. Click "
+                      "'Apply' below to load it.",
+                 text_color="gray", anchor="w").pack(fill="x", padx=8)
+
     section_title(master, "Model")
     have = downloaded_models()
     current = cfg["transcription"].get("model", "auto")
@@ -42,12 +53,16 @@ def build(master, ctx):
     def _apply_model():
         name = model_var.get()
         cfg["transcription"]["model"] = name
-        status.configure(text="Loading / downloading… this may take a while")
+        ctx.save()  # persist device + compute_type + model choice
+        dev = cfg["transcription"].get("device")
+        status.configure(text=f"Loading on {dev}… this may take a while")
         if ctx.controller:
+            # switch_model rebuilds the transcriber from cfg (device + compute
+            # + model), so this applies the device choice too.
             ctx.controller.switch_model(
                 name, on_done=lambda: master.after(0, _refresh_status))
 
-    ctk.CTkButton(master, text="Download / Apply model",
+    ctk.CTkButton(master, text="Apply (device + model)",
                   command=_apply_model).pack(padx=8, pady=8, anchor="w")
 
     section_title(master, "Decoding")
@@ -86,3 +101,14 @@ def _model_status(name, have):
     if name == "auto":
         return "Auto: resolves to large-v3-turbo (GPU) or small (CPU)."
     return f"{name}: " + ("Downloaded ✓" if name in have else "Not downloaded")
+
+
+def _cuda_device_count() -> int:
+    """Number of usable CUDA devices (cheap; no model load)."""
+    try:
+        from ..cuda_paths import register_cuda_dll_dirs
+        register_cuda_dll_dirs()
+        import ctranslate2
+        return int(ctranslate2.get_cuda_device_count())
+    except Exception:
+        return 0

@@ -112,6 +112,16 @@ class Transcriber:
         model_name = t["model"]
         compute_type = t["compute_type"]
 
+        # Resolve any remaining "auto" values (e.g. when set live from the UI,
+        # which bypasses config._resolve_transcription).
+        if device == "auto":
+            from .config import _cuda_available
+            device = "cuda" if _cuda_available() else "cpu"
+        if model_name == "auto":
+            model_name = "large-v3-turbo" if device == "cuda" else "small"
+        if compute_type == "auto":
+            compute_type = "float16" if device == "cuda" else "int8"
+
         # Get a real-file local directory (downloads if missing).
         local_dir = ensure_model(model_name, allow_download=True)
         if local_dir is None:

@@ -63,6 +63,23 @@ dependencies or flows were introduced.
   params; the usual `lambda ..., x=val` default-binding trick pushes arity to 3
   and is rejected. Per-item closures are created via factory methods instead.
 
+- **GPU support in the frozen build.** The packaged exe bundles the NVIDIA
+  cuBLAS/cuDNN/nvrtc runtime DLLs (`build/LocalFlow.spec` collects
+  `nvidia/**/bin/*.dll` into the app root) so the frozen ctranslate2 can run on
+  CUDA; `cuda_paths.register_cuda_dll_dirs()` adds the frozen dir to the DLL
+  search path. Selecting `cuda` (or `auto`) in the Transcription tab and
+  clicking "Apply (device + model)" reloads the transcriber on the GPU. The
+  `Transcriber` also resolves leftover `auto` device/compute values itself, so
+  live device switches from the UI work without going through config resolution.
+
+- **Windowed build has no stdio.** A `--noconsole` PyInstaller app sets
+  `sys.stdout`/`sys.stderr` to `None`, so anything that writes to them
+  (huggingface/tqdm download progress, logging's StreamHandler) raised
+  `'NoneType' object has no attribute 'write'` — which silently broke every
+  model download in the packaged app and masked CUDA detection. `run_localflow.py`
+  now installs a no-op stream for any `None` std stream and sets
+  `HF_HUB_DISABLE_PROGRESS_BARS=1` before importing anything.
+
 - **Models are downloaded as real files, not the HF symlink cache.** The
   PyInstaller-bundled ctranslate2 cannot open huggingface's symlinked
   `model.bin` ("Unable to open file 'model.bin'"), even though the same

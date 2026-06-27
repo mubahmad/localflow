@@ -6,12 +6,34 @@ runtime into %LOCALAPPDATA%\\LocalFlow\\models). Assets are bundled under
 ``assets/`` and resolved via sys._MEIPASS in paths.py.
 """
 
+import glob
+import os
+import site
+
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 block_cipher = None
 
 datas = [("../assets", "assets")]
 binaries = []
+
+
+def _nvidia_dlls():
+    """Bundle NVIDIA cuBLAS/cuDNN/nvrtc runtime DLLs into the app root so the
+    frozen ctranslate2 can load them for the CUDA path. No-op if the optional
+    nvidia-* packages aren't installed (CPU-only build)."""
+    found = []
+    for sp in site.getsitepackages() + [site.getusersitepackages()]:
+        root = os.path.join(sp, "nvidia")
+        if not os.path.isdir(root):
+            continue
+        for dll in glob.glob(os.path.join(root, "**", "bin", "*.dll"),
+                             recursive=True):
+            found.append((dll, "."))  # place next to the exe / in _internal
+    return found
+
+
+binaries += _nvidia_dlls()
 hiddenimports = [
     "customtkinter", "darkdetect", "winotify", "pystray", "PIL",
     "yaml", "sounddevice", "faster_whisper", "ctranslate2",
